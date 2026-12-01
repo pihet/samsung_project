@@ -2,14 +2,15 @@
 
 > **정식 주제명:** 딥러닝 기반 실시간 고객 음성 감정 완화 및 상담원 보호 데이터 플랫폼 구축
 >
-> 상태 (2026-11-29): 기획 확정, 핵심 기술 사전 검증 통과(영어 공개 데이터 기준), 아키텍처 설계 초안 작성.
+> 상태 (2026-12-01): 기획 확정, 핵심 기술 사전 검증 통과(영어 공개 데이터 기준), 아키텍처 설계 초안 갱신(운영 데이터는 사내에만, 클라우드는 모델 운영용).
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
-| [docs/쿠션_기획서.docx](docs/쿠션_기획서.docx) | 기획서 (배경, 근거, 기대 효과, 위험, 4주 계획) |
-| [docs/architecture.md](docs/architecture.md) | 아키텍처 설계 (하이브리드 구성, Kafka·Flink·PostgreSQL·Databricks) |
+| [docs/쿠션_계획서.docx](docs/쿠션_계획서.docx) | 계획서 (배경, 근거, 기대 효과, 위험, 목표 지연, 4주 계획) |
+| [docs/쿠션_발표자료.html](docs/쿠션_발표자료.html) · [PDF](docs/쿠션_발표자료.pdf) | 발표 자료 |
+| [docs/architecture.md](docs/architecture.md) | 아키텍처 설계 (하이브리드 구성, Kafka·Flink·PostgreSQL, Databricks 모델 운영) |
 | [project-topic-discussion.md](project-topic-discussion.md) | 주제 선정 과정 기록 |
 
 ## 한 줄 요약
@@ -20,7 +21,7 @@
 
 | 역할 | 담당 |
 |---|---|
-| 데이터 인프라 | Kafka·Flink·PostgreSQL, 반출 게이트, Databricks 파이프라인 |
+| 데이터 인프라 | Kafka·Flink·PostgreSQL, 모델 지표 집계, Databricks 학습 데이터·재학습 파이프라인 |
 | 감정 변환 모델 | 한국어 데이터로 변환 모델 재학습, 음질 개선, 성능 평가 |
 | 실시간 음성 | 분노 감지, 음성 입출력, 스트리밍 추론, 지연 최적화 |
 | 대시보드·검증 | 관리자 대시보드, 비용 계산기, 체감 스트레스 실험, 시연 |
@@ -65,4 +66,4 @@ cd evc && ../.venv/bin/python convert.py ~/data/cremad_feats model.pt judge.pt .
 
 1. AI Hub 한국어 감정 음성 데이터 신청
 2. 1주 차 확인 항목 ([architecture.md 9절](docs/architecture.md#9-1주-차에-확인할-것))
-3. 대시보드 구성 확정
+3. 사내 운영·분석 대시보드 도구 확정
