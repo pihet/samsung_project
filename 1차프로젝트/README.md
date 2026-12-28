@@ -1,7 +1,7 @@
 # BuyOrWait : 실시간 최저가 구매 타이밍 추천 및 AI 시계열 예측 플랫폼
 
 > **삼성 프로젝트 1차 결과보고서 (BuyOrWait)**  
-> 이커머스 플랫폼의 상시 할인(가짜 할인) 눈속임을 감지하고, **3계층 데이터 웨어하우스(DW)** 및 **통계적 시계열 AI 모델(Auto-ARIMA)**을 결합하여 향후 14일간의 미래 가격 파동을 예측해 주는 스마트 쇼핑 구매 타이밍 의사결정 웹 서비스입니다.
+> 이커머스 플랫폼의 상시 할인(가짜 할인) 눈속임을 감지하고, **3계층 데이터 웨어하우스(DW)** 및 **통계적 시계열 모델(Holt + Ridge 앙상블)**을 결합하여 향후 14일간의 미래 가격 파동을 예측해 주는 스마트 쇼핑 구매 타이밍 의사결정 웹 서비스입니다.
 
 ---
 
@@ -10,15 +10,16 @@
 1. ** 다나와 실시간 최저가 수집 & 스펙 파싱 (`collector.py`)**
    - 다나와 정식 상품 코드(`pcode`), 실시간 최저가, 판매처, 대표 이미지, 규격 스펙 자동 수집 및 정제.
 2. **🏛️ PostgreSQL 3계층 데이터 웨어하우스 & 데이터 마트 (`database.py`)**
-   - **Layer 1 (Raw Ingestion)**: `raw_price_logs` (원천 1회성 크롤링 수집 로그 100% 영구 보존)
+   - **Layer 1 (Raw Ingestion)**: `raw_price_logs` (원천 크롤링 수집 로그, 3년 지난 기록은 자동 삭제)
    - **Layer 2 (Data Mart)**: `dm_daily_price_clean` (5단계 정밀 전처리 완료 일별 시계열 데이터 마트)
-   - **Layer 2 (Forecast Mart)**: `dm_model_forecasts` (Auto-ARIMA 14일 미래 예측가 및 MAPE 오차 보관)
-   - **Layer 3 (Serving Mart)**: `product_price_summary` (Streamlit 웹 화면 0.001초 실시간 서빙)
+   - **Layer 2 (Forecast Mart)**: `dm_model_forecasts` (14일 예측가 저장용 테이블, 저장 작업은 미구현이라 예측은 상품을 열 때 계산)
+   - **Layer 3 (Serving Mart)**: `product_price_summary` (웹 화면용 요약 테이블, 저장 작업은 미구현)
 3. ** 통계적 시계열 AI 파이프라인 & 14일 미래 예측 (`ml_forecaster.py` & `report.ipynb`)**
-   - **ADF + KPSS 3-Way 동적 정상성 검정**: 단위근 및 비정상성 진단 시 1차 차분($d=1$) 적용으로 100% 정상성 확보.
-   - **3-Fold Walk-Forward CV**: 시간 순서를 준수하는 교차 검증을 통해 `Auto-ARIMA` 1위 최적 모델 동적 채택.
-   - **융-박스(Ljung-Box) 잔차 진단**: $p \ge 0.05$ ($p=0.871$) 도출로 오차가 순수 무작위 화이트 노이즈(White Noise) 상태임을 학술적 검증.
-   - **백테스팅 오차 감축 실증**: Raw(2.44%) 대비 Preprocessed(1.24%) 백테스팅으로 **1.20%p 오차 감축 실증 완료**.
+   - **ADF + KPSS 3-Way 동적 정상성 검정**: 단위근 및 비정상성 진단 시 1차 차분($d=1$) 적용 후 두 검정 모두 정상성 지지.
+   - **3-Fold Walk-Forward CV**: 시간 순서를 준수하는 교차 검증으로 모델 6개를 비교해 평균 MAPE가 가장 낮은 `Holt + Ridge 앙상블`(1.22%) 채택.
+   - **융-박스(Ljung-Box) 잔차 진단**: 최종 14일 예측 오차에서 $p=0.002$로 자기상관이 남아 있어 개선이 필요함.
+   - **전처리 전후 백테스팅**: 14일 예측 MAPE가 Raw 2.86%에서 전처리 후 1.40%로 **1.46%p 감소** (시뮬레이션 가격 상품 1개, 97일 기준).
+   - `report.ipynb`에는 이 모델이 `Auto-ARIMA`로 표기되어 있으나, 실제로 호출하는 함수는 `ml_forecaster.py`의 `predict_future_prices`(Holt 50% + Ridge 50%)입니다.
 4. ** bcrypt 보안 회원가입 & Resend API 이메일 알림 (`db_manager.py`)**
    - `bcrypt` 비밀번호 단방향 암호화 해시 및 찜한 상품이 목표가 이하로 하락 시 Resend API 자동 이메일 발송.
 
@@ -46,8 +47,8 @@
 | **`plotly`** | `>=5.18.0` | 실시간 가격 추세 및 14일 미래 예측 인터랙티브 그래프 |
 | **`python-dotenv`** | `>=1.0.0` | `.env` 환경 변수(DB 비밀번호, API 키) 로더 |
 | **`scikit-learn`** | `>=1.2.0` | 시계열 회귀 모델 및 평가 지표 연산 |
-| **`statsmodels`** | `>=0.14.0` | 시계열 분해, ADF/KPSS 검정, ARIMA, 융-박스 잔차 진단 |
-| **`pmdarima`** | `>=2.0.0` | Auto-ARIMA 시계열 자동 하이퍼파라미터 최적화 |
+| **`statsmodels`** | `>=0.14.0` | 시계열 분해, ADF/KPSS 검정, Holt, SARIMA, 융-박스 잔차 진단 |
+| **`pmdarima`** | `>=2.0.0` | 현재 코드에서는 사용하지 않음 |
 | **`psycopg2-binary`** | `>=2.9.0` | PostgreSQL 데이터베이스 파이썬 드라이버 커넥터 |
 | **`bcrypt`** | `>=4.0.0` | 비밀번호 단방향 해시 암호화 보안 |
 | **`beautifulsoup4`** | `>=4.12.0` | 웹 수집 HTML 파싱 및 스펙 정보 추출 |
@@ -149,8 +150,8 @@ streamlit run app.py
 - **`products`**: 마스터 기준 차원 테이블 (Product Master Dimension)
 - **`raw_price_logs`**: Layer 1 원천 크롤링 수집 로 로그 테이블
 - **`dm_daily_price_clean`**: Layer 2 5단계 전처리 완료 일별 시계열 데이터 마트
-- **`dm_model_forecasts`**: Layer 2 Auto-ARIMA 14일 미래 예측가 마트
-- **`product_price_summary`**: Layer 3 실시간 웹 대시보드 서빙 마트
+- **`dm_model_forecasts`**: Layer 2 14일 예측가 저장용 테이블 (저장 작업 미구현)
+- **`product_price_summary`**: Layer 3 웹 대시보드용 요약 테이블 (저장 작업 미구현)
 - **`users`**: 회원 마스터 테이블
 - **`favorites`**: 찜 목록 및 목표 알림가 설정 테이블
 - **`shopping_sales_events`**: 쇼핑몰 세일 캘린더 이벤트 테이블
