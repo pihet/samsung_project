@@ -298,9 +298,9 @@ def check_and_send_target_price_alerts(user_id, db_pass=None):
             cur.execute("""
                 SELECT f.favorite_id, f.target_price, f.product_id, p.title, p.link,
                        COALESCE((
-                           SELECT price FROM price_history ph 
-                           WHERE ph.product_id = p.product_id 
-                           ORDER BY collected_at DESC LIMIT 1
+                           SELECT raw_price FROM raw_price_logs rpl 
+                           WHERE rpl.product_id = p.product_id 
+                           ORDER BY crawled_at DESC LIMIT 1
                        ), 0) as lprice
                 FROM favorites f
                 JOIN products p ON f.product_id = p.product_id
@@ -491,9 +491,9 @@ def get_top_trend_products(limit=4, db_pass=None):
             cur.execute("""
                 SELECT p.product_id, p.title, p.category, p.image_url, p.mall_name, p.link,
                        COALESCE((
-                           SELECT price FROM price_history ph 
-                           WHERE ph.product_id = p.product_id 
-                           ORDER BY collected_at DESC LIMIT 1
+                           SELECT raw_price FROM raw_price_logs rpl 
+                           WHERE rpl.product_id = p.product_id 
+                           ORDER BY crawled_at DESC LIMIT 1
                        ), 0) as lprice
                 FROM products p
                 WHERE p.image_url IS NOT NULL 
