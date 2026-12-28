@@ -91,6 +91,29 @@ def init_db(db_pass=None):
             );
         """)
 
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id SERIAL PRIMARY KEY,
+                email VARCHAR(100) UNIQUE NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                nickname VARCHAR(50) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS favorites (
+                favorite_id SERIAL PRIMARY KEY,
+                user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                product_id TEXT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+                target_price INT,
+                alert_enabled BOOLEAN DEFAULT TRUE,
+                is_alert_sent BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (user_id, product_id)
+            );
+        """)
+
         # 테이블이 비어있거나 세일 이벤트가 없으면 샘플 세일 캘린더 자동 팝퓰레이트
         cursor.execute("SELECT COUNT(*) FROM shopping_sales_events;")
         if cursor.fetchone()[0] == 0:
